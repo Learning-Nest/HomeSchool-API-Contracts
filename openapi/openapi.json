@@ -1093,6 +1093,77 @@
     "title": "AssetOut",
     "type": "object"
    },
+   "AssignmentBulkIn": {
+    "description": "One brief and one due date for many drafts, all going to one educator.",
+    "properties": {
+     "activity_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Activity Ids",
+      "type": "array"
+     },
+     "due_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due Date"
+     },
+     "educator_id": {
+      "format": "uuid",
+      "title": "Educator Id",
+      "type": "string"
+     },
+     "requirements": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Requirements",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_ids",
+     "educator_id",
+     "requirements"
+    ],
+    "title": "AssignmentBulkIn",
+    "type": "object"
+   },
+   "AssignmentBulkOut": {
+    "properties": {
+     "assigned": {
+      "title": "Assigned",
+      "type": "integer"
+     },
+     "email_sent": {
+      "title": "Email Sent",
+      "type": "boolean"
+     },
+     "skipped": {
+      "items": {
+       "$ref": "#/components/schemas/AssignmentSkipped"
+      },
+      "title": "Skipped",
+      "type": "array"
+     }
+    },
+    "required": [
+     "assigned",
+     "skipped",
+     "email_sent"
+    ],
+    "title": "AssignmentBulkOut",
+    "type": "object"
+   },
    "AssignmentCreateIn": {
     "properties": {
      "due_date": {
@@ -1340,6 +1411,36 @@
      }
     },
     "title": "AssignmentPatchIn",
+    "type": "object"
+   },
+   "AssignmentSkipped": {
+    "properties": {
+     "activity_id": {
+      "format": "uuid",
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "activity_id",
+     "reason"
+    ],
+    "title": "AssignmentSkipped",
     "type": "object"
    },
    "AttemptDetailOut": {
@@ -6460,12 +6561,30 @@
       }
      },
      {
+      "description": "activities whose level range includes this level code",
+      "in": "query",
+      "name": "level",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "activities whose level range includes this level code",
+       "title": "Level"
+      }
+     },
+     {
       "in": "query",
       "name": "limit",
       "required": false,
       "schema": {
        "default": 50,
-       "maximum": 200,
+       "maximum": 1001,
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
@@ -7489,6 +7608,53 @@
      }
     ],
     "summary": "List Assignments",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/v1/admin/assignments/bulk": {
+   "post": {
+    "description": "Hands many drafts to one educator with the same brief and due date, and sends them ONE email with the count.\n\nDrafts that cannot be assigned are skipped and reported (not found, not a draft any more, or already with this\neducator); a draft held by someone else moves to this educator, as in single assignment. If nothing could be\nassigned, nothing is emailed.",
+    "operationId": "assign_in_bulk_v1_admin_assignments_bulk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssignmentBulkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssignmentBulkOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Assign In Bulk",
     "tags": [
      "admin"
     ]
