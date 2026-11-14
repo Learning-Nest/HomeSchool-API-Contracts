@@ -248,3 +248,24 @@ shows the stored pictures (a generated picture is an ordinary activity picture o
 - Errors: 422 `ai_image_rejected` (the model refused the description: ask the educator to reword it),
   429 `ai_limit_reached` (only when a daily limit is set), 503 `ai_unavailable` (not switched on, or the service is busy
   or down: try again later). The activity history records `image_generated` and, on upload, `image_added` with `ai_generated`.
+
+### Picture library (admin console)
+
+Every AI picture an educator chooses to use (uploaded with its `generation_id`) is also kept in a shared library, so the
+next educator who needs a similar picture can reuse it instead of paying for a new one. Pictures that were generated but
+not chosen are never kept. All staff can search the library; there is no per-person ownership.
+
+- `GET /admin/me` lists `images.library` in `capabilities` when the feature is on (together with `images.generate`).
+- `GET /admin/library/pictures?q=&style=&mode=keyword&limit=24&offset=0` answers `{mode, items, has_more}`. `q` is what the
+  picture should show; an empty `q` lists the most used and newest. `style` is `storybook`, `flat`, `diagram` or `none`.
+  `limit` is 1-48. Each item has `id`, `description` (what its maker typed), `style`, `width`, `height`, `uses` (how often it was
+  put in an activity), `created_by_name`, a short-lived preview `url`, and `score` (0-1 for a search, `null` when browsing;
+  only comparable within one search). Matching is by words in the description (filler words ignored, plurals tolerated; more
+  than two words need a bit over half of them to match).
+- `mode` is `keyword` today. Further modes (for example `similar`, ranking by meaning) can be added later under the same
+  endpoint and response, so clients should send the default and show whatever `items` come back.
+- `POST /admin/activities/{id}/assets/from-library {picture_id}` copies a library picture into the activity and answers
+  201 with the new asset (`ai_generated: true`), exactly like an upload: same edit rules (404 for another educator's
+  activity, 409 `activity_locked` once submitted) and same per-activity limits (413 `asset_too_large`). Asking again for a
+  picture the activity already holds returns that asset. Unknown picture: 404. It costs nothing and never calls the generator,
+  so it does not count towards a daily limit. The activity history records `image_added` with `ai_generated` and `library_picture`.

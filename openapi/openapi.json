@@ -3716,6 +3716,131 @@
     "title": "LibraryActivity",
     "type": "object"
    },
+   "LibraryPictureOut": {
+    "properties": {
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By Name"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "style": {
+      "title": "Style",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "uses": {
+      "title": "Uses",
+      "type": "integer"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "description",
+     "style",
+     "width",
+     "height",
+     "bytes",
+     "uses",
+     "created_at"
+    ],
+    "title": "LibraryPictureOut",
+    "type": "object"
+   },
+   "LibrarySearchOut": {
+    "properties": {
+     "has_more": {
+      "title": "Has More",
+      "type": "boolean"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryPictureOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "mode": {
+      "const": "keyword",
+      "title": "Mode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode",
+     "items",
+     "has_more"
+    ],
+    "title": "LibrarySearchOut",
+    "type": "object"
+   },
+   "LibraryUseIn": {
+    "additionalProperties": false,
+    "properties": {
+     "picture_id": {
+      "format": "uuid",
+      "title": "Picture Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "picture_id"
+    ],
+    "title": "LibraryUseIn",
+    "type": "object"
+   },
    "LoginIn": {
     "properties": {
      "email": {
@@ -6918,6 +7043,65 @@
     ]
    }
   },
+  "/v1/admin/activities/{activity_id}/assets/from-library": {
+   "post": {
+    "description": "Copies a library picture into the activity and answers with the new asset, ready to put in the definition.",
+    "operationId": "use_library_picture_v1_admin_activities__activity_id__assets_from_library_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "activity_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Activity Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LibraryUseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssetOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Use Library Picture",
+    "tags": [
+     "picture-library"
+    ]
+   }
+  },
   "/v1/admin/activities/{activity_id}/assignments": {
    "post": {
     "description": "Assigns a draft to an educator. If it is already assigned to someone else, that assignment is cancelled\n(and kept as history) and replaced; assigning it again to the same person is a 409: edit the assignment instead.",
@@ -8513,6 +8697,113 @@
     "summary": "Planned: not implemented yet",
     "tags": [
      "planned (not implemented)"
+    ]
+   }
+  },
+  "/v1/admin/library/pictures": {
+   "get": {
+    "operationId": "search_library_v1_admin_library_pictures_get",
+    "parameters": [
+     {
+      "description": "Words describing the picture; empty lists the most used",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "Words describing the picture; empty lists the most used",
+       "maxLength": 200,
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "style",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "storybook",
+          "flat",
+          "diagram",
+          "none"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Style"
+      }
+     },
+     {
+      "in": "query",
+      "name": "mode",
+      "required": false,
+      "schema": {
+       "const": "keyword",
+       "default": "keyword",
+       "title": "Mode",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 24,
+       "maximum": 48,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibrarySearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Search Library",
+    "tags": [
+     "picture-library"
     ]
    }
   },
