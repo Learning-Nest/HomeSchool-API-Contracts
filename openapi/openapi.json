@@ -1031,12 +1031,127 @@
     "title": "AdminStatusIn",
     "type": "object"
    },
+   "AiGeneratedImage": {
+    "properties": {
+     "b64_json": {
+      "title": "B64 Json",
+      "type": "string"
+     },
+     "mime_type": {
+      "title": "Mime Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mime_type",
+     "b64_json"
+    ],
+    "title": "AiGeneratedImage",
+    "type": "object"
+   },
+   "AiImageGenerateIn": {
+    "additionalProperties": false,
+    "properties": {
+     "avoid_text": {
+      "default": false,
+      "title": "Avoid Text",
+      "type": "boolean"
+     },
+     "description": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "n": {
+      "default": 1,
+      "maximum": 2.0,
+      "minimum": 1.0,
+      "title": "N",
+      "type": "integer"
+     },
+     "quality": {
+      "default": "medium",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "title": "Quality",
+      "type": "string"
+     },
+     "size": {
+      "default": "1024x1024",
+      "enum": [
+       "1024x1024",
+       "1536x1024",
+       "1024x1536"
+      ],
+      "title": "Size",
+      "type": "string"
+     },
+     "style": {
+      "default": "storybook",
+      "enum": [
+       "storybook",
+       "flat",
+       "diagram",
+       "none"
+      ],
+      "title": "Style",
+      "type": "string"
+     }
+    },
+    "required": [
+     "description"
+    ],
+    "title": "AiImageGenerateIn",
+    "type": "object"
+   },
+   "AiImageGenerateOut": {
+    "properties": {
+     "generation_id": {
+      "format": "uuid",
+      "title": "Generation Id",
+      "type": "string"
+     },
+     "images": {
+      "items": {
+       "$ref": "#/components/schemas/AiGeneratedImage"
+      },
+      "title": "Images",
+      "type": "array"
+     },
+     "remaining_today": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remaining Today"
+     }
+    },
+    "required": [
+     "generation_id",
+     "images"
+    ],
+    "title": "AiImageGenerateOut",
+    "type": "object"
+   },
    "AssetOut": {
     "properties": {
      "activity_id": {
       "format": "uuid",
       "title": "Activity Id",
       "type": "string"
+     },
+     "ai_generated": {
+      "default": false,
+      "title": "Ai Generated",
+      "type": "boolean"
      },
      "bytes": {
       "title": "Bytes",
@@ -6932,6 +7047,65 @@
     ]
    }
   },
+  "/v1/admin/activities/{activity_id}/images/generate": {
+   "post": {
+    "description": "Makes one or two pictures from a description. Anyone who may edit the activity may ask.",
+    "operationId": "generate_images_v1_admin_activities__activity_id__images_generate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "activity_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Activity Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AiImageGenerateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AiImageGenerateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Generate Images",
+    "tags": [
+     "ai-images"
+    ]
+   }
+  },
   "/v1/admin/activities/{activity_id}/lessons": {
    "get": {
     "operationId": "get_links_v1_admin_activities__activity_id__lessons_get",
@@ -7392,6 +7566,25 @@
        "format": "uuid",
        "title": "Activity Id",
        "type": "string"
+      }
+     },
+     {
+      "description": "The generation_id of an AI picture request; marks the new asset as made with AI",
+      "in": "query",
+      "name": "generation_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The generation_id of an AI picture request; marks the new asset as made with AI",
+       "title": "Generation Id"
       }
      }
     ],

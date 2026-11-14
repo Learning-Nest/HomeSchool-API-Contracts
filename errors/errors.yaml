@@ -1,6 +1,10 @@
 # Machine-readable error codes. Response body: {"error": {"code", "message", "request_id"}}
 codes:
   activity_locked: This activity cannot be edited in its current state.
+  ai_image_rejected: The picture could not be made from that description. Change the
+    description and try again.
+  ai_limit_reached: The daily limit for generated pictures has been reached.
+  ai_unavailable: Picture generation is not available right now. Try again in a moment.
   asset_in_use: The image is still used by the activity or by a published version.
   asset_too_large: The image is too large.
   asset_type_not_allowed: Only JPEG, PNG or WebP images are accepted.

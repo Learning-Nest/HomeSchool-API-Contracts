@@ -225,3 +225,26 @@ optional due date; the educator is emailed and works on the draft with the norma
 - `GET /admin/coverage?board=&grade=&target_per_lesson=` shows, per active book, lessons with published activities, lessons
   below the target, minutes, `days_of_content` at the current pace and the weakest lessons.
 - `POST /admin/release-preview {board_code, grade, days}` lists what a new child would get over the next days if every set is finished.
+
+### AI pictures (admin console)
+
+Educators can make a picture from a description wherever an activity asks for one. The browser only ever talks to this
+API; the API asks a private AI service, which asks the image model. Nothing here is used by the mobile app, which just
+shows the stored pictures (a generated picture is an ordinary activity picture once it is saved).
+
+- `GET /admin/me` lists `images.generate` in `capabilities` when the feature is switched on. Hide the "Generate picture"
+  button otherwise (the endpoint answers 503 `ai_unavailable` when it is off).
+- `POST /admin/activities/{id}/images/generate {description, style?, size?, quality?, n?, avoid_text?}`: `description` is
+  1-4000 characters; `style` is `storybook` (default), `flat`, `diagram` or `none`; `size` is `1024x1024` (default),
+  `1536x1024` or `1024x1536`; `quality` is `low`, `medium` (default) or `high`; `n` is 1 or 2 pictures; `avoid_text` asks for
+  a picture without any words (the model often misspells them). Same edit rules as the activity: another educator's
+  activity is 404, a submitted or published one is 409 `activity_locked`.
+  Answers `{generation_id, images: [{mime_type, b64_json}], remaining_today}`. It is slow (often 20-60 seconds): show a
+  waiting state and do not time out before about 150 seconds. `remaining_today` is `null` when there is no daily limit.
+- Nothing is stored yet. When the educator picks one, upload the picture the usual way,
+  `POST /admin/assets?activity_id=...&generation_id=<generation_id>`, so it gets the same re-encoding and the per-activity
+  limits (30 pictures, 5 MB each) as any upload. The `generation_id` must belong to the same activity and the same person
+  (422 otherwise). The asset then has `ai_generated: true`; show a "Made with AI" mark where pictures are listed.
+- Errors: 422 `ai_image_rejected` (the model refused the description: ask the educator to reword it),
+  429 `ai_limit_reached` (only when a daily limit is set), 503 `ai_unavailable` (not switched on, or the service is busy
+  or down: try again later). The activity history records `image_generated` and, on upload, `image_added` with `ai_generated`.
