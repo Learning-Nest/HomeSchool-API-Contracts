@@ -8,6 +8,8 @@ codes:
   asset_in_use: The image is still used by the activity or by a published version.
   asset_too_large: The image is too large.
   asset_type_not_allowed: Only JPEG, PNG or WebP images are accepted.
+  billing_unavailable: Payments cannot be checked right now. Try again in a moment.
+  child_limit_reached: Your plan covers a limited number of children.
   conflict: The request conflicts with the current state (for example a stale version).
   content_invalid: The content failed validation.
   delivery_failed: The verification code could not be delivered.
@@ -32,8 +34,11 @@ codes:
   pin_not_set: No parent PIN has been set.
   plan_managed: LearnNest chooses this family's daily activities, so they cannot be
     planned by hand.
+  purchase_invalid: This purchase could not be verified.
   rate_limited: Too many attempts. Try again later.
   storage_unavailable: Image storage is not configured.
+  subscription_required: Your plan has ended. Past work stays available; renew to
+    start new activities.
   unauthenticated: Missing, invalid or expired token.
   validation_error: The request body or parameters are invalid.
   validation_required: Validate the activity (it must pass) before submitting it for

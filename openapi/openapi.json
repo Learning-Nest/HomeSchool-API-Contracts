@@ -1791,6 +1791,97 @@
     "title": "BaselineOut",
     "type": "object"
    },
+   "BillingStatusOut": {
+    "properties": {
+     "access_ends_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Access Ends At"
+     },
+     "base_plan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Plan Id"
+     },
+     "can_use": {
+      "title": "Can Use",
+      "type": "boolean"
+     },
+     "enforced": {
+      "title": "Enforced",
+      "type": "boolean"
+     },
+     "family_id": {
+      "format": "uuid",
+      "title": "Family Id",
+      "type": "string"
+     },
+     "grace_ends_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grace Ends At"
+     },
+     "max_children": {
+      "title": "Max Children",
+      "type": "integer"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "active",
+       "trial",
+       "comp",
+       "grace",
+       "view_only"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "trial_days": {
+      "title": "Trial Days",
+      "type": "integer"
+     },
+     "trial_eligible": {
+      "title": "Trial Eligible",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "family_id",
+     "enforced",
+     "state",
+     "can_use",
+     "trial_eligible",
+     "trial_days",
+     "product_id",
+     "max_children"
+    ],
+    "title": "BillingStatusOut",
+    "type": "object"
+   },
    "BoardOut": {
     "properties": {
      "code": {
@@ -2883,7 +2974,8 @@
        "paused",
        "not_a_school_day",
        "no_books",
-       "not_system_mode"
+       "not_system_mode",
+       "subscription_required"
       ],
       "title": "Reason",
       "type": "string"
@@ -4679,6 +4771,51 @@
     "title": "PlanOut",
     "type": "object"
    },
+   "PlayPushIn": {
+    "properties": {
+     "message": {
+      "$ref": "#/components/schemas/PlayPushMessage"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "title": "PlayPushIn",
+    "type": "object"
+   },
+   "PlayPushMessage": {
+    "properties": {
+     "data": {
+      "default": "",
+      "maxLength": 20000,
+      "title": "Data",
+      "type": "string"
+     }
+    },
+    "title": "PlayPushMessage",
+    "type": "object"
+   },
+   "PlayVerifyIn": {
+    "properties": {
+     "family_id": {
+      "format": "uuid",
+      "title": "Family Id",
+      "type": "string"
+     },
+     "purchase_token": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "title": "Purchase Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "family_id",
+     "purchase_token"
+    ],
+    "title": "PlayVerifyIn",
+    "type": "object"
+   },
    "PracticeIn": {
     "properties": {
      "activity_ids": {
@@ -6455,6 +6592,10 @@
   },
   "securitySchemes": {
    "HTTPBearer": {
+    "scheme": "bearer",
+    "type": "http"
+   },
+   "PubSubPush": {
     "scheme": "bearer",
     "type": "http"
    }
@@ -9647,39 +9788,104 @@
   },
   "/v1/billing/play/verify": {
    "post": {
-    "operationId": "planned_POST__v1_billing_play_verify_v1_billing_play_verify_post",
+    "description": "The app sends a purchase token after buying or restoring. The server checks it with Google and acknowledges it.",
+    "operationId": "verify_v1_billing_play_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlayVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
     "responses": {
-     "501": {
+     "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/BillingStatusOut"
+        }
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
-    "summary": "Planned: not implemented yet",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Verify",
     "tags": [
-     "planned (not implemented)"
+     "billing"
     ]
    }
   },
   "/v1/billing/subscription": {
    "get": {
-    "operationId": "planned_GET__v1_billing_subscription_v1_billing_subscription_get",
+    "description": "The family's access state. Owners and guardians only.",
+    "operationId": "subscription_v1_billing_subscription_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "family_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Family Id"
+      }
+     }
+    ],
     "responses": {
-     "501": {
+     "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/BillingStatusOut"
+        }
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
-    "summary": "Planned: not implemented yet",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Subscription",
     "tags": [
-     "planned (not implemented)"
+     "billing"
     ]
    }
   },
@@ -14312,20 +14518,41 @@
   },
   "/v1/webhooks/play-rtdn": {
    "post": {
-    "operationId": "planned_POST__v1_webhooks_play_rtdn_v1_webhooks_play_rtdn_post",
+    "description": "Google Play real-time developer notifications, pushed by Pub/Sub with a signed token.",
+    "operationId": "play_notification_v1_webhooks_play_rtdn_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlayPushIn"
+       }
+      }
+     },
+     "required": true
+    },
     "responses": {
-     "501": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
        }
       },
-      "description": "Successful Response"
+      "description": "Validation Error"
      }
     },
-    "summary": "Planned: not implemented yet",
+    "security": [
+     {
+      "PubSubPush": []
+     }
+    ],
+    "summary": "Play Notification",
     "tags": [
-     "planned (not implemented)"
+     "billing"
     ]
    }
   }

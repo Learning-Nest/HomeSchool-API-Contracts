@@ -56,6 +56,29 @@ A child never has credentials. The parent signs in; the app then uses two kinds 
   after the 5th locks again. `POST /me/pin/reset {password, pin}` resets the PIN using the account password (also clears the lock).
 * The app should require the PIN (client side, then obtain an elevation token) whenever the user leaves child mode for parent screens.
 
+## Billing (parents only)
+
+Access is a 30-day free trial, then fixed-period (prepaid) Google Play plans. Nothing renews by itself. One Play subscription
+(`product_id`, default `family`) has prepaid base plans for 1, 3 and 12 months.
+
+* `GET /billing/subscription?family_id=` returns `{family_id, enforced, state, can_use, access_ends_at, grace_ends_at,
+  trial_eligible, trial_days, product_id, base_plan_id, max_children}`. `state` is `active`, `trial`, `comp` (free period for families who joined
+  before billing), `grace` or `view_only`. Show screens from `can_use` and `state`; never work access out on the device.
+* The trial starts when a guardian is verified **by SMS**, once per family and per phone number. Email verification gives no trial;
+  when `trial_eligible` is true the app may offer SMS verification, also to an already verified family.
+* Buying: pass `family_id` to Play as the **obfuscated account id**, then `POST /billing/play/verify {family_id, purchase_token}`.
+  The server checks the token with Google and acknowledges it, and returns the new status. Do not acknowledge in the app before
+  this succeeds. Send it again on app start for any unconfirmed purchase (safe to repeat). Errors: `purchase_invalid`,
+  `billing_unavailable` (retry later). Buying early, or topping up, adds time.
+  Buying a base plan other than `base_plan_id` while a plan is running needs the old purchase token and replacement mode
+  `CHARGE_FULL_PRICE`; topping up the same plan is an ordinary purchase.
+* In `view_only` the server answers `403 subscription_required` to: adding a child, adding or unlocking textbook books, adding plan
+  items, starting a new activity, and practice. `POST /children/{id}/daily/sync` answers normally with
+  `reason: subscription_required`. Reading everything, and saving, submitting and reviewing work already started, stay open.
+  Child mode must not show prices or a buy button: tell the child to ask a parent.
+* While entitled, a family can have `max_children` children (`403 child_limit_reached`).
+* `POST /webhooks/play-rtdn` is for Google Pub/Sub only.
+
 ## Versioning and idempotency
 
 * Records that can be edited from two devices carry `version` (children, plan items). `PATCH` needs the version you last read and answers
