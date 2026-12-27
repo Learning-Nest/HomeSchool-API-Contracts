@@ -86,7 +86,7 @@ gets `skill_code` (its first skill); `partial_credit` is passed through. `key`, 
 
 ## Images
 
-Any exercise, option, match item (left or right) or sequence item may carry one picture:
+Any exercise, option, match item (left or right), sequence item, scene actor or scene background may carry one picture:
 
 ```json
 "image": { "asset": "<uuid of an uploaded asset>", "alt": "A red apple on a table" }
@@ -95,7 +95,8 @@ Any exercise, option, match item (left or right) or sequence item may carry one 
 `alt` (1-200 characters) is required: it is what screen readers and the app read aloud. Pictures are uploaded by
 educators and admins with `POST /v1/admin/assets?activity_id=<id>` (raw body; JPEG, PNG or WebP, up to 5 MB). The server
 strips metadata, applies rotation, scales to at most 1024 px on the long side and stores a WebP, so the stored size is
-small. Limits per activity: 30 images and 5 MB stored. An asset belongs to one activity and cannot be referenced from
+small. Limits per activity: 30 images and 5 MB stored, raised to 60 images and
+10 MB once the saved activity has a scene (so save the scene first, then add its pictures). An asset belongs to one activity and cannot be referenced from
 another; a picture still used by the current draft or by any frozen version cannot be deleted (`409 asset_in_use`).
 Image files are not supported in `content-curriculum` bundles yet (bundle import and `tools/validate.py` reject them);
 they are added in the editor.
@@ -118,6 +119,41 @@ loads, checks every file against its `sha256`, and keeps it in the app's cache f
 about 150 MB, oldest first). Signed links never carry the sign-in token. A picture that is missing, fails to download or
 fails the hash check is simply not shown: option, item and match labels are always shown as text next to or instead of
 the picture, and a step picture falls back to its `alt` text, so an exercise can always be answered.
+
+## Interactive scenes (`config.scene`)
+
+An optional object on a step that says how to show it with things to tap and drag. The step keeps its type, its options,
+its `key` and its answer format, so scoring, evidence and older apps are unaffected: a client that does not know scenes
+shows the ordinary step. The schema version stays 2.
+
+| template | step type | the child | answer (unchanged) |
+|---|---|---|---|
+| `count_and_tap` | numeric_input | taps each picture to count it | the number |
+| `tap_to_choose` | single_choice | taps one picture | option id |
+| `pick_all` | multi_choice | taps every right picture | option ids |
+| `sort_into_groups` | multi_choice | drags pictures into two bins | ids dropped in `select_bin` |
+| `drag_to_target` | match_pairs | drags each left item onto a right one | `[leftId, rightId]` pairs |
+| `word_search` | short_text | finds words in a letter grid | each found step's word |
+
+Fields: `scene_version` (1) and `template` are required. `layout` (`scatter`, `row`, `grid`, `bins_bottom`, `two_sides`),
+`background: {image}` and `motions` (`enter: pop_in`, `on_tap: bounce|wiggle|pulse`) are optional. Every template but
+`word_search` has `actors` (at most 16): `{id, role, label, ref?, count?, picture_brief?, image?}`, where `role` is
+`counted`, `choice`, `draggable`, `target` or `decoration`, and `ref` is the option or pair-side id the actor stands for.
+`picture_brief` tells an author what to draw. `image` is an ordinary activity picture. The label is always shown when a
+picture cannot be, and dragging must have a tap-to-place alternative.
+
+`sort_into_groups` adds `bins` (exactly two `{id, label}`) and `select_bin`. `word_search` adds `grid: {cells}` (4 to 10 rows
+and columns; a cell is one letter as a reader sees it, so a Hindi consonant keeps its vowel sign) and `words` (1 to 8
+`{step_id, word, row, col, direction}`, direction `right`, `down` or `down_right`).
+
+The server checks on save that the scene agrees with the step: every option or pair side has exactly one actor; the
+counted picture's `count` (2 to 12) equals `key.answer` with tolerance 0; at most 8 choices and 5 pairs; the grid spells
+every word; each word is an accepted answer of an enabled `short_text` step that is in no other word search and has no
+scene of its own.
+
+**A scene never carries an answer key**, because it is sent to the app. The app therefore cannot say right or wrong
+before the answers are submitted. Two answers are visible by their nature: how many counted pictures there are, and the
+words of a word search.
 
 ## Upgrading v1 documents
 

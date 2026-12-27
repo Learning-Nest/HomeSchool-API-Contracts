@@ -112,6 +112,11 @@ Any step, option, item or match member may also carry `image: {asset, alt, sha25
 a top-level `images` manifest (`id, url, sha256, bytes, width, height, content_type`). Download and cache by `sha256`, show the text when a
 picture is unavailable, never block an exercise on a picture (details in `activity-format-v2.md`, "Images").
 
+A step may also carry `scene`: show it as something to tap or drag, and send the same answer value as the table above
+(`activity-format-v2.md`, "Interactive scenes"). If the client does not know the `scene_version` or `template`, or cannot
+draw it, it shows the ordinary step. In a `word_search`, one grid answers several `short_text` steps: send
+`answers[step_id]` for each word the child found, and do not show those steps again on their own.
+
 `hint` (optional on any step): a "Hint" button; every use increases `hints_used`. `parent_assist: true` when a grown-up helped.
 Flow: `POST /sessions` → optional `PUT /sessions/{id}/autosave {answers, hints_used, parent_assist}` (merges, ignores nothing but rejects
 unknown step ids) → `POST /sessions/{id}/submit {answers, hints_used, parent_assist, duration_sec, occurred_at?}` → response `SessionOut`
@@ -258,7 +263,8 @@ shows the stored pictures (a generated picture is an ordinary activity picture o
 - `GET /admin/me` lists `images.generate` in `capabilities` when the feature is switched on. Hide the "Generate picture"
   button otherwise (the endpoint answers 503 `ai_unavailable` when it is off).
 - `POST /admin/activities/{id}/images/generate {description, style?, size?, quality?, n?, avoid_text?}`: `description` is
-  1-4000 characters; `style` is `storybook` (default), `flat`, `diagram` or `none`; `size` is `1024x1024` (default),
+  1-4000 characters; `style` is `storybook` (default), `flat`, `diagram`, `sticker` (one cartoon thing on a transparent background, for
+  interactive scenes) or `none`; `size` is `1024x1024` (default),
   `1536x1024` or `1024x1536`; `quality` is `low`, `medium` (default) or `high`; `n` is 1 or 2 pictures; `avoid_text` asks for
   a picture without any words (the model often misspells them). Same edit rules as the activity: another educator's
   activity is 404, a submitted or published one is 409 `activity_locked`.
@@ -266,7 +272,7 @@ shows the stored pictures (a generated picture is an ordinary activity picture o
   waiting state and do not time out before about 150 seconds. `remaining_today` is `null` when there is no daily limit.
 - Nothing is stored yet. When the educator picks one, upload the picture the usual way,
   `POST /admin/assets?activity_id=...&generation_id=<generation_id>`, so it gets the same re-encoding and the per-activity
-  limits (30 pictures, 5 MB each) as any upload. The `generation_id` must belong to the same activity and the same person
+  limits (30 pictures and 5 MB stored per activity; 60 and 10 MB once the saved activity has a scene) as any upload. The `generation_id` must belong to the same activity and the same person
   (422 otherwise). The asset then has `ai_generated: true`; show a "Made with AI" mark where pictures are listed.
 - Errors: 422 `ai_image_rejected` (the model refused the description: ask the educator to reword it),
   429 `ai_limit_reached` (only when a daily limit is set), 503 `ai_unavailable` (not switched on, or the service is busy
@@ -280,7 +286,7 @@ not chosen are never kept. All staff can search the library; there is no per-per
 
 - `GET /admin/me` lists `images.library` in `capabilities` when the feature is on (together with `images.generate`).
 - `GET /admin/library/pictures?q=&style=&mode=keyword&limit=24&offset=0` answers `{mode, items, has_more}`. `q` is what the
-  picture should show; an empty `q` lists the most used and newest. `style` is `storybook`, `flat`, `diagram` or `none`.
+  picture should show; an empty `q` lists the most used and newest. `style` is `storybook`, `flat`, `diagram`, `sticker` or `none`.
   `limit` is 1-48. Each item has `id`, `description` (what its maker typed), `style`, `width`, `height`, `uses` (how often it was
   put in an activity), `created_by_name`, a short-lived preview `url`, and `score` (0-1 for a search, `null` when browsing;
   only comparable within one search). Matching is by words in the description (filler words ignored, plurals tolerated; more

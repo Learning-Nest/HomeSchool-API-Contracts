@@ -1096,6 +1096,7 @@
        "storybook",
        "flat",
        "diagram",
+       "sticker",
        "none"
       ],
       "title": "Style",
@@ -8869,6 +8870,7 @@
           "storybook",
           "flat",
           "diagram",
+          "sticker",
           "none"
          ],
          "type": "string"
