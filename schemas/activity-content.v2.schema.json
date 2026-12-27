@@ -2603,23 +2603,32 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "asset",
-            "alt"
+            "image"
           ],
           "properties": {
-            "asset": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-              "description": "Id of an uploaded image (content.assets). Upload it in the editor first."
-            },
-            "alt": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200,
-              "description": "What the picture shows, for screen readers."
+            "image": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "asset",
+                "alt"
+              ],
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                  "description": "Id of an uploaded image (content.assets). Upload it in the editor first."
+                },
+                "alt": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "What the picture shows, for screen readers."
+                }
+              },
+              "description": "A picture. The app downloads it when the activity loads; the text label stays as the fallback."
             }
-          },
-          "description": "A picture. The app downloads it when the activity loads; the text label stays as the fallback."
+          }
         },
         "actors": {
           "type": "array",

@@ -51,7 +51,8 @@ def test_required_scene_fields(template, field):
     [("scene_version", 2), ("scene_version", "1"), ("template", "story_math"), ("layout", "spiral"),
      ("key", {"correct": ["a"]}), ("goal", {"rule": "selection_equals_set"}), ("correct", ["a"]), ("answer", 5),
      ("motions", {"enter": "explode"}), ("motions", {"on_exit": "bounce"}),
-     ("background", {"asset": "not-an-id", "alt": "x"})],
+     ("background", {"image": {"asset": "not-an-id", "alt": "x"}}),
+     ("background", {"asset": "00000000-0000-0000-0000-000000000099", "alt": "x"}), ("background", {})],
 )
 def test_bad_common_fields_rejected(template, field, value):
     assert not valid(lambda s: s.__setitem__(field, value), template)
@@ -59,7 +60,7 @@ def test_bad_common_fields_rejected(template, field, value):
 
 @pytest.mark.parametrize("template", ALLOWED)
 def test_background_is_optional_and_accepted(template):
-    bg = {"asset": "00000000-0000-0000-0000-000000000099", "alt": "a farm"}
+    bg = {"image": {"asset": "00000000-0000-0000-0000-000000000099", "alt": "a farm"}}
     assert valid(lambda s: s.__setitem__("background", bg), template)
 
 
