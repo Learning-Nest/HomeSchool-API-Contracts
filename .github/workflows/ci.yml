@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install jsonschema pyyaml
+      - run: pip install jsonschema pyyaml pytest
       - name: openapi.json and the schema files are valid JSON / the schema is a valid JSON Schema
         run: |
           python -c "
@@ -36,3 +36,5 @@ jobs:
           "
       - name: errors.yaml is valid YAML
         run: python -c "import yaml; yaml.safe_load(open('errors/errors.yaml'))"
+      - name: scene schema tests
+        run: python -m pytest -q tests
