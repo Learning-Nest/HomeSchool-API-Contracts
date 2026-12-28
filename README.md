@@ -9,6 +9,7 @@ errors/errors.yaml                       error code -> message, mirrors app/erro
 schemas/activity-content.schema.json     JSON Schema for an activity, format v1 (13 step types)
 schemas/activity-content.v2.schema.json  format v2: exercises own their skills; editable (see docs/activity-format-v2.md)
 test-vectors/activity-v2/                valid stored + wire examples and documents that must be rejected
+test-vectors/instant-check/*.json        scrambled answer checks with right and wrong examples (backend, mobile)
 test-vectors/mastery/*.json              the mastery-model and streak-rule worked examples; both backend-api's
                                           pytest suite and (recommended) any reimplementation are checked against these
 docs/client-guide.md                     behaviour a schema can't express: auth/refresh rotation, child-mode tokens,

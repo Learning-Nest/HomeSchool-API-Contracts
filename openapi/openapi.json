@@ -6394,6 +6394,14 @@
       "default": false,
       "title": "Parent Assist",
       "type": "boolean"
+     },
+     "tries": {
+      "additionalProperties": {
+       "items": {},
+       "type": "array"
+      },
+      "title": "Tries",
+      "type": "object"
      }
     },
     "title": "SubmitIn",

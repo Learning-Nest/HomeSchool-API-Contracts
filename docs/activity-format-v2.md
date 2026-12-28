@@ -151,8 +151,8 @@ counted picture's `count` (2 to 12) equals `key.answer` with tolerance 0; at mos
 every word; each word is an accepted answer of an enabled `short_text` step that is in no other word search and has no
 scene of its own.
 
-**A scene never carries an answer key**, because it is sent to the app. The app therefore cannot say right or wrong
-before the answers are submitted. Two answers are visible by their nature: how many counted pictures there are, and the
+**A scene never carries an answer key**, because it is sent to the app. For right or wrong at once the server adds a
+scrambled `check` to the step itself, outside the scene (`client-guide.md`, "Right or wrong at once"). Two answers are visible by their nature: how many counted pictures there are, and the
 words of a word search.
 
 ## Upgrading v1 documents

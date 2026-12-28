@@ -92,7 +92,30 @@ Access is a 30-day free trial, then fixed-period (prepaid) Google Play plans. No
 ## Activities and the player
 
 `GET /activities` (published only; filters `subject`, `level`, `interest`, `q`, `limit`, `offset`) and `GET /activities/{id}` return
-the definition **without answer keys**. Definition shape: `schemas/activity-content.schema.json` (the server also stores format v2 documents, `docs/activity-format-v2.md`, but always sends this shape). Answers are always scored on the server.
+the definition **without readable answer keys** (see "Right or wrong at once"). Definition shape: `schemas/activity-content.schema.json` (the server also stores format v2 documents, `docs/activity-format-v2.md`, but always sends this shape). Answers are always scored on the server.
+
+### Right or wrong at once
+
+An auto-scored step carries `check: {"v": 1, "salt": "<slug>:<step_id>", "data": "<base64>"}`, so the app can answer the child
+without a connection. Decode: `data` from base64, XOR each byte with the stream `sha256("<salt>:0") || sha256("<salt>:1") || ...`,
+read the result as UTF-8 JSON. This hides the key from a casual look; it is scrambling, not encryption.
+
+| step `type` | decoded key | right when |
+|---|---|---|
+| `single_choice` | `{correct: [id]}` | the answer is that id |
+| `multi_choice` | `{correct: [ids]}` | the same set |
+| `numeric_input` | `{answer, tolerance?}` | within the tolerance (default 0) |
+| `short_text` | `{accepted: [..]}` | equal after trimming, ignoring case |
+| `sequence_order` | `{correct_order: [ids]}` | the same order |
+| `match_pairs` | `{pairs: [[l, r]]}` | the same set of pairs |
+
+The child has 4 tries. After the fourth miss the app shows the right answer and the step is closed. Send every checked answer,
+oldest first, as `tries: {step_id: [answer, ...]}` in the submit (at most 20 per step). The step then scores by the first fully
+right try: **1.0, 0.8, 0.6, 0.4**, and 0 if none of the four is right. With only two options (a choice of two, two items
+to order, two pairs to match) just the first try counts: a later right answer scores 0. A step without `tries` is scored from `answers` as before,
+so older apps keep working. An unknown `v` or a step without `check`: show the step without instant feedback. A word search
+needs no Check button. Shared examples: `test-vectors/instant-check/check-vectors.json`.
+
 
 | step `type` | what the client shows | answer value sent in `answers[step_id]` |
 |---|---|---|
@@ -119,8 +142,8 @@ draw it, it shows the ordinary step. In a `word_search`, one grid answers severa
 
 `hint` (optional on any step): a "Hint" button; every use increases `hints_used`. `parent_assist: true` when a grown-up helped.
 Flow: `POST /sessions` → optional `PUT /sessions/{id}/autosave {answers, hints_used, parent_assist}` (merges, ignores nothing but rejects
-unknown step ids) → `POST /sessions/{id}/submit {answers, hints_used, parent_assist, duration_sec, occurred_at?}` → response `SessionOut`
-with `result: {score (0..1|null), scored_steps, steps: {id: {score}}, needs_review: [step ids], independence, skills[]}`.
+unknown step ids) → `POST /sessions/{id}/submit {answers, hints_used, parent_assist, duration_sec, tries?, occurred_at?}` → response `SessionOut`
+with `result: {score (0..1|null), scored_steps, steps: {id: {score, tries?}}, needs_review: [step ids], independence, skills[]}`.
 For each id in `needs_review` the parent later calls `POST /sessions/{id}/review {ratings: {step_id: trying|with_help|independent},
 parent_assist?}` (parent token only; can be repeated). `GET /children/{id}/history` lists finished sessions and which still need review.
 
@@ -132,7 +155,10 @@ parent_assist?}` (parent token only; can be repeated). `GET /children/{id}/histo
 * `GET /children/{id}/plan?week_start=` (any date; the week starts Monday), `GET /children/{id}/today`, `POST /children/{id}/plan/items`,
   `PATCH|DELETE /plan-items/{id}`. Statuses: `planned → in_progress → completed`, or `skipped`.
 * `GET /children/{id}/mastery[?subject=]` (parent): skills with `status` `emerging|developing|secure`, `score` 0..1, `confidence`,
-  `needs_revisit`. `POST /children/{id}/observations` (a parent rates a skill), `POST /children/{id}/baseline` (starting checklist).
+  `needs_revisit`. Every skill starts at 0 and grows with evidence. What a child does in activities counts only after its week
+  is over (7-day blocks from the child's first activity, in the family's time zone); a parent's observation or baseline counts at
+  once. So mastery, recommendations and subject progress change weekly, while results show straight away.
+  `POST /children/{id}/observations` (a parent rates a skill), `POST /children/{id}/baseline` (starting checklist).
 * `GET /children/{id}/progress/overview[?range_start&range_end]` (defaults to the current week), `GET /children/{id}/dashboard`
   (overview + today + 3 recommendations), `GET /children/{id}/recommendations?limit&max_minutes`.
 * Curriculum: `GET /curriculum/levels|subjects|interests|skills`.
