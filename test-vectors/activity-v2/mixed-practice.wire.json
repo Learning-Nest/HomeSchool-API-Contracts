@@ -47,13 +47,23 @@
           "label": "4"
         }
       ],
-      "hint": "Touch each fruit as you count."
+      "hint": "Touch each fruit as you count.",
+      "check": {
+        "v": 1,
+        "salt": "fruit-count-and-add:q1",
+        "data": "yTL8wCxDtX5rw6s9yzKFJLk="
+      }
     },
     {
       "id": "q2",
       "type": "numeric_input",
       "prompt": "You eat 1 fruit and a friend brings 2. How many fruits now?",
-      "hint": "Start from 3 fruits."
+      "hint": "Start from 3 fruits.",
+      "check": {
+        "v": 1,
+        "salt": "fruit-count-and-add:q2",
+        "data": "iHIV+AahAsxftAiv"
+      }
     },
     {
       "id": "chk",
