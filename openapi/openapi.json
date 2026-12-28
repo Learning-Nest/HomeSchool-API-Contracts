@@ -5013,6 +5013,11 @@
       "title": "Max Open Items",
       "type": "integer"
      },
+     "one_set_per_day": {
+      "default": true,
+      "title": "One Set Per Day",
+      "type": "boolean"
+     },
      "release_threshold": {
       "default": 0.7,
       "exclusiveMinimum": 0.0,
@@ -5083,6 +5088,11 @@
       "minimum": 1.0,
       "title": "Max Open Items",
       "type": "integer"
+     },
+     "one_set_per_day": {
+      "default": true,
+      "title": "One Set Per Day",
+      "type": "boolean"
      },
      "release_threshold": {
       "default": 0.7,
@@ -10440,6 +10450,55 @@
      }
     ],
     "summary": "Pause",
+    "tags": [
+     "daily"
+    ]
+   }
+  },
+  "/v1/children/{child_id}/daily/release-more": {
+   "post": {
+    "description": "Parent: releases one more set of activities now, even when today's set is already out or not yet finished.\nEach call releases another set. A paused child, too many unfinished activities, no subscription or nothing left to\ngive still stop it; `reason` says which.",
+    "operationId": "release_more_v1_children__child_id__daily_release_more_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "child_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Child Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DailySyncOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Release More",
     "tags": [
      "daily"
     ]

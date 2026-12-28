@@ -196,8 +196,9 @@ server is configured for; an operator switches a family with the server command 
 - The child carries `board_code` and `grade` (set them on create or `PATCH /children/{id}`; the child follows books only when both are set). In system
   mode the child follows every active textbook of that board and grade and the books follow the standard automatically.
 - `POST /children/{id}/daily/sync` (child or parent token) is called when the app opens or returns to the front. It
-  releases today's set when the rules allow and always answers `{reason, released[], progress, plan_mode}`. At most one set
-  is released per local day (family time zone); calling again returns the same set (`already_released_today`).
+  releases today's set when the rules allow and always answers `{reason, released[], progress, plan_mode}`. With the release setting
+  `one_set_per_day` on (the default) at most one set is released per local day (family time zone); calling again returns
+  the same set (`already_released_today`). With it off, a further set comes as soon as the threshold below is met.
   Reasons: `released`, `already_released_today`, `below_threshold`, `too_many_open`, `no_content`, `paused`,
   `not_a_school_day`, `no_books`, `not_system_mode`.
 - A new set is released when at least `release_threshold` (default 70 %) of the last set is done (finished or skipped), the
@@ -207,6 +208,10 @@ server is configured for; an operator switches a family with the server command 
 - `GET /children/{id}/daily/status` returns the same `progress`: `{set_released_on, done, total, ratio, threshold, more_needed,
   open_items}` for "x of y done, z more to unlock tomorrow's activities". `PUT /children/{id}/daily/pause {paused_until}` (parent)
   pauses releases until that date (null resumes); a past date is 422.
+- `POST /children/{id}/daily/release-more` (parent) releases one more set at once, on top of today's. It answers like
+  `sync`. It ignores the one-a-day, threshold and school-day rules; `paused`, `too_many_open`, `no_content`, `no_books`,
+  `not_system_mode` and `subscription_required` still apply. **Not safe to repeat**: every call releases another set, so
+  do not retry it automatically. The next day's release is judged on the newest set.
 - `GET /children/{id}/today` returns today's items plus open system or practice items from earlier days (`carry_over: true`).
   Plan items now carry `source` (`parent`, `system`, `revision`), `released_on`, `book_code`, `lesson_position`, `lesson_title`.
 - In system mode a parent can no longer plan: adding items, moving or deleting released items, enrolling or leaving
