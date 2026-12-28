@@ -134,22 +134,31 @@ shows the ordinary step. The schema version stays 2.
 | `sort_into_groups` | multi_choice | drags pictures into two bins | ids dropped in `select_bin` |
 | `drag_to_target` | match_pairs | drags each left item onto a right one | `[leftId, rightId]` pairs |
 | `word_search` | short_text | finds words in a letter grid | each found step's word |
+| `put_in_order` | sequence_order | drags or taps pictures into numbered places | item ids in order |
+| `story_math` | numeric_input | acts out an add, take-away or equal-groups story | the number |
 
-Fields: `scene_version` (1) and `template` are required. `layout` (`scatter`, `row`, `grid`, `bins_bottom`, `two_sides`),
+Fields: `scene_version` (1) and `template` are required. `layout` (`scatter`, `row`, `grid`, `bins_bottom`, `two_sides`, `number_line`),
 `background: {image}` and `motions` (`enter: pop_in`, `on_tap: bounce|wiggle|pulse`) are optional. Every template but
 `word_search` has `actors` (at most 16): `{id, role, label, ref?, count?, picture_brief?, image?}`, where `role` is
 `counted`, `choice`, `draggable`, `target` or `decoration`, and `ref` is the option or pair-side id the actor stands for.
 `picture_brief` tells an author what to draw. `image` is an ordinary activity picture. The label is always shown when a
 picture cannot be, and dragging must have a tap-to-place alternative.
 
-`sort_into_groups` adds `bins` (exactly two `{id, label}`) and `select_bin`. `word_search` adds `grid: {cells}` (4 to 10 rows
+`sort_into_groups` adds `bins` (exactly two `{id, label}`) and `select_bin`. `put_in_order` uses one `draggable` actor per item (at most 8); with `layout: number_line` it may add
+`line: {start, end}`, the words for the two ends. `story_math` adds `story: {operation}`: `add` (2 or 3 `counted`
+actors, one per group), `take_away` (one `counted` actor and `take`, how many leave) or `equal_groups` (one `counted`
+actor, its `count` in each group, and `groups`, 2 to 6). It shows at most 24 pictures and `count` may be 1.
+
+`word_search` adds `grid: {cells}` (4 to 10 rows
 and columns; a cell is one letter as a reader sees it, so a Hindi consonant keeps its vowel sign) and `words` (1 to 8
 `{step_id, word, row, col, direction}`, direction `right`, `down` or `down_right`).
 
 The server checks on save that the scene agrees with the step: every option or pair side has exactly one actor; the
 counted picture's `count` (2 to 12) equals `key.answer` with tolerance 0; at most 8 choices and 5 pairs; the grid spells
 every word; each word is an accepted answer of an enabled `short_text` step that is in no other word search and has no
-scene of its own.
+scene of its own; at most 8 items to order; and the story's result equals `key.answer` with tolerance 0.
+
+Reading aloud is not part of the format: the app can read any step's question and choices with the device's voice.
 
 **A scene never carries an answer key**, because it is sent to the app. For right or wrong at once the server adds a
 scrambled `check` to the step itself, outside the scene (`client-guide.md`, "Right or wrong at once"). Two answers are visible by their nature: how many counted pictures there are, and the

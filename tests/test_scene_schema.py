@@ -18,6 +18,8 @@ ALLOWED = {
     "pick_all": "multi_choice",
     "sort_into_groups": "multi_choice",
     "drag_to_target": "match_pairs",
+    "put_in_order": "sequence_order",
+    "story_math": "numeric_input",
     "word_search": "short_text",
 }
 ACTOR_TEMPLATES = [t for t in ALLOWED if t != "word_search"]
@@ -48,7 +50,7 @@ def test_required_scene_fields(template, field):
 @pytest.mark.parametrize("template", ALLOWED)
 @pytest.mark.parametrize(
     "field,value",
-    [("scene_version", 2), ("scene_version", "1"), ("template", "story_math"), ("layout", "spiral"),
+    [("scene_version", 2), ("scene_version", "1"), ("template", "hopscotch"), ("layout", "spiral"),
      ("key", {"correct": ["a"]}), ("goal", {"rule": "selection_equals_set"}), ("correct", ["a"]), ("answer", 5),
      ("motions", {"enter": "explode"}), ("motions", {"on_exit": "bounce"}),
      ("background", {"image": {"asset": "not-an-id", "alt": "x"}}),
@@ -178,3 +180,41 @@ def test_word_count(n, ok):
 def test_activity_without_scenes_still_valid():
     doc = json.loads((ROOT / "test-vectors" / "activity-v2" / "mixed-practice.stored.json").read_text(encoding="utf-8"))
     assert not list(VALIDATOR.iter_errors(doc))
+
+
+@pytest.mark.parametrize("story,ok", [
+    ({"operation": "add"}, True), ({"operation": "take_away", "take": 2}, True),
+    ({"operation": "equal_groups", "groups": 3}, True), ({"operation": "take_away"}, False),
+    ({"operation": "equal_groups"}, False), ({"operation": "add", "take": 1}, False),
+    ({"operation": "add", "groups": 2}, False), ({"operation": "divide"}, False), ({}, False),
+    ({"operation": "take_away", "take": 0}, False), ({"operation": "equal_groups", "groups": 1}, False),
+    ({"operation": "equal_groups", "groups": 7}, False), ({"operation": "add", "answer": 5}, False),
+])
+def test_story_shapes(story, ok):
+    assert valid(lambda s: s.__setitem__("story", story), "story_math") is ok
+
+
+def test_story_is_required_and_only_for_story_math():
+    assert not valid(lambda s: s.pop("story"), "story_math")
+    assert not valid(lambda s: s.__setitem__("story", {"operation": "add"}), "count_and_tap")
+
+
+def test_one_picture_is_allowed_in_a_story_but_not_in_counting():
+    assert valid(lambda s: s["actors"][1].__setitem__("count", 1), "story_math")
+    assert not valid(lambda s: s["actors"][0].__setitem__("count", 1), "count_and_tap")
+
+
+@pytest.mark.parametrize("template", [t for t in ALLOWED if t != "put_in_order"])
+def test_number_line_only_for_ordering(template):
+    assert not valid(lambda s: s.__setitem__("layout", "number_line"), template)
+    assert not valid(lambda s: s.__setitem__("line", {"start": "a", "end": "b"}), template)
+
+
+@pytest.mark.parametrize("line,ok", [({"start": "a", "end": "b"}, True), ({"start": "a"}, False),
+                                     ({"start": "", "end": "b"}, False), ({"start": "x" * 41, "end": "b"}, False)])
+def test_line_labels(line, ok):
+    assert valid(lambda s: s.__setitem__("line", line), "put_in_order") is ok
+
+
+def test_line_labels_need_the_number_line_layout():
+    assert not valid(lambda s: s.__setitem__("layout", "row"), "put_in_order")
