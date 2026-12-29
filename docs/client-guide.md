@@ -56,6 +56,18 @@ A child never has credentials. The parent signs in; the app then uses two kinds 
   after the 5th locks again. `POST /me/pin/reset {password, pin}` resets the PIN using the account password (also clears the lock).
 * The app should require the PIN (client side, then obtain an elevation token) whenever the user leaves child mode for parent screens.
 
+## Password reset by SMS
+
+A second option beside `POST /auth/forgot-password` (email). Neither call needs a token.
+
+1. `POST /auth/forgot-password/sms {email, phone}` → `202 {reset_id, expires_in}`. A code is sent only if `phone` is the number
+   the parent verified by SMS for that account; the answer is the same either way, so always show the code entry step.
+   At most 3 codes an hour and 5 a day per account. `503 delivery_failed`: SMS is not configured, offer email.
+2. `POST /auth/reset-password/sms {reset_id, code, new_password}` → `204`. Then sign in as usual. All devices are signed out
+   and the parent is emailed. `422 otp_invalid`: wrong, expired, used or replaced code (5 attempts per code).
+
+The parent PIN is not changed by this.
+
 ## Billing (parents only)
 
 Access is a 30-day free trial, then fixed-period (prepaid) Google Play plans. Nothing renews by itself. One Play subscription

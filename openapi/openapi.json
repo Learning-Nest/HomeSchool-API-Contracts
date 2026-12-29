@@ -6267,6 +6267,83 @@
     "title": "SkillOut",
     "type": "object"
    },
+   "SmsResetConfirmIn": {
+    "properties": {
+     "code": {
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "type": "string"
+     },
+     "new_password": {
+      "maxLength": 128,
+      "minLength": 10,
+      "title": "New Password",
+      "type": "string"
+     },
+     "reset_id": {
+      "format": "uuid",
+      "title": "Reset Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reset_id",
+     "code",
+     "new_password"
+    ],
+    "title": "SmsResetConfirmIn",
+    "type": "object"
+   },
+   "SmsResetStartIn": {
+    "properties": {
+     "email": {
+      "format": "email",
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "pattern": "^\\+?[0-9]{8,15}$",
+      "title": "Phone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "phone"
+    ],
+    "title": "SmsResetStartIn",
+    "type": "object"
+   },
+   "SmsResetStartOut": {
+    "properties": {
+     "dev_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dev Code"
+     },
+     "expires_in": {
+      "title": "Expires In",
+      "type": "integer"
+     },
+     "reset_id": {
+      "format": "uuid",
+      "title": "Reset Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reset_id",
+     "expires_in"
+    ],
+    "title": "SmsResetStartOut",
+    "type": "object"
+   },
    "StaffMeOut": {
     "properties": {
      "capabilities": {
@@ -9478,6 +9555,48 @@
     ]
    }
   },
+  "/v1/auth/forgot-password/sms": {
+   "post": {
+    "description": "Texts a reset code to the account's verified number. The answer looks the same whether or not the email and\nnumber match an account.",
+    "operationId": "forgot_password_sms_v1_auth_forgot_password_sms_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SmsResetStartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SmsResetStartOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forgot Password Sms",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/v1/auth/login": {
    "post": {
     "operationId": "login_v1_auth_login_post",
@@ -9703,6 +9822,41 @@
      }
     },
     "summary": "Refresh",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/v1/auth/reset-password/sms": {
+   "post": {
+    "description": "Sets a new password using the texted code, and signs out every device. The parent PIN is not changed.",
+    "operationId": "reset_password_sms_v1_auth_reset_password_sms_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SmsResetConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reset Password Sms",
     "tags": [
      "auth"
     ]
