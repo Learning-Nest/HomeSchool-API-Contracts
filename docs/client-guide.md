@@ -92,7 +92,30 @@ Access is a 30-day free trial, then fixed-period (prepaid) Google Play plans. No
 ## Activities and the player
 
 `GET /activities` (published only; filters `subject`, `level`, `interest`, `q`, `limit`, `offset`) and `GET /activities/{id}` return
-the definition **without answer keys**. Definition shape: `schemas/activity-content.schema.json` (the server also stores format v2 documents, `docs/activity-format-v2.md`, but always sends this shape). Answers are always scored on the server.
+the definition **without readable answer keys** (see "Right or wrong at once"). Definition shape: `schemas/activity-content.schema.json` (the server also stores format v2 documents, `docs/activity-format-v2.md`, but always sends this shape). Answers are always scored on the server.
+
+### Right or wrong at once
+
+An auto-scored step carries `check: {"v": 1, "salt": "<slug>:<step_id>", "data": "<base64>"}`, so the app can answer the child
+without a connection. Decode: `data` from base64, XOR each byte with the stream `sha256("<salt>:0") || sha256("<salt>:1") || ...`,
+read the result as UTF-8 JSON. This hides the key from a casual look; it is scrambling, not encryption.
+
+| step `type` | decoded key | right when |
+|---|---|---|
+| `single_choice` | `{correct: [id]}` | the answer is that id |
+| `multi_choice` | `{correct: [ids]}` | the same set |
+| `numeric_input` | `{answer, tolerance?}` | within the tolerance (default 0) |
+| `short_text` | `{accepted: [..]}` | equal after trimming, ignoring case |
+| `sequence_order` | `{correct_order: [ids]}` | the same order |
+| `match_pairs` | `{pairs: [[l, r]]}` | the same set of pairs |
+
+The child has 4 tries. After the fourth miss the app shows the right answer and the step is closed. Send every checked answer,
+oldest first, as `tries: {step_id: [answer, ...]}` in the submit (at most 20 per step). The step then scores by the first fully
+right try: **1.0, 0.8, 0.6, 0.4**, and 0 if none of the four is right. With only two options (a choice of two, two items
+to order, two pairs to match) just the first try counts: a later right answer scores 0. A step without `tries` is scored from `answers` as before,
+so older apps keep working. An unknown `v` or a step without `check`: show the step without instant feedback. A word search
+needs no Check button. Shared examples: `test-vectors/instant-check/check-vectors.json`.
+
 
 | step `type` | what the client shows | answer value sent in `answers[step_id]` |
 |---|---|---|
@@ -112,10 +135,15 @@ Any step, option, item or match member may also carry `image: {asset, alt, sha25
 a top-level `images` manifest (`id, url, sha256, bytes, width, height, content_type`). Download and cache by `sha256`, show the text when a
 picture is unavailable, never block an exercise on a picture (details in `activity-format-v2.md`, "Images").
 
+A step may also carry `scene`: show it as something to tap or drag, and send the same answer value as the table above
+(`activity-format-v2.md`, "Interactive scenes"). If the client does not know the `scene_version` or `template`, or cannot
+draw it, it shows the ordinary step. In a `word_search`, one grid answers several `short_text` steps: send
+`answers[step_id]` for each word the child found, and do not show those steps again on their own.
+
 `hint` (optional on any step): a "Hint" button; every use increases `hints_used`. `parent_assist: true` when a grown-up helped.
 Flow: `POST /sessions` → optional `PUT /sessions/{id}/autosave {answers, hints_used, parent_assist}` (merges, ignores nothing but rejects
-unknown step ids) → `POST /sessions/{id}/submit {answers, hints_used, parent_assist, duration_sec, occurred_at?}` → response `SessionOut`
-with `result: {score (0..1|null), scored_steps, steps: {id: {score}}, needs_review: [step ids], independence, skills[]}`.
+unknown step ids) → `POST /sessions/{id}/submit {answers, hints_used, parent_assist, duration_sec, tries?, occurred_at?}` → response `SessionOut`
+with `result: {score (0..1|null), scored_steps, steps: {id: {score, tries?}}, needs_review: [step ids], independence, skills[]}`.
 For each id in `needs_review` the parent later calls `POST /sessions/{id}/review {ratings: {step_id: trying|with_help|independent},
 parent_assist?}` (parent token only; can be repeated). `GET /children/{id}/history` lists finished sessions and which still need review.
 
@@ -127,7 +155,10 @@ parent_assist?}` (parent token only; can be repeated). `GET /children/{id}/histo
 * `GET /children/{id}/plan?week_start=` (any date; the week starts Monday), `GET /children/{id}/today`, `POST /children/{id}/plan/items`,
   `PATCH|DELETE /plan-items/{id}`. Statuses: `planned → in_progress → completed`, or `skipped`.
 * `GET /children/{id}/mastery[?subject=]` (parent): skills with `status` `emerging|developing|secure`, `score` 0..1, `confidence`,
-  `needs_revisit`. `POST /children/{id}/observations` (a parent rates a skill), `POST /children/{id}/baseline` (starting checklist).
+  `needs_revisit`. Every skill starts at 0 and grows with evidence. What a child does in activities counts only after its week
+  is over (7-day blocks from the child's first activity, in the family's time zone); a parent's observation or baseline counts at
+  once. So mastery, recommendations and subject progress change weekly, while results show straight away.
+  `POST /children/{id}/observations` (a parent rates a skill), `POST /children/{id}/baseline` (starting checklist).
 * `GET /children/{id}/progress/overview[?range_start&range_end]` (defaults to the current week), `GET /children/{id}/dashboard`
   (overview + today + 3 recommendations), `GET /children/{id}/recommendations?limit&max_minutes`.
 * Curriculum: `GET /curriculum/levels|subjects|interests|skills`.
@@ -165,8 +196,9 @@ server is configured for; an operator switches a family with the server command 
 - The child carries `board_code` and `grade` (set them on create or `PATCH /children/{id}`; the child follows books only when both are set). In system
   mode the child follows every active textbook of that board and grade and the books follow the standard automatically.
 - `POST /children/{id}/daily/sync` (child or parent token) is called when the app opens or returns to the front. It
-  releases today's set when the rules allow and always answers `{reason, released[], progress, plan_mode}`. At most one set
-  is released per local day (family time zone); calling again returns the same set (`already_released_today`).
+  releases today's set when the rules allow and always answers `{reason, released[], progress, plan_mode}`. With the release setting
+  `one_set_per_day` on (the default) at most one set is released per local day (family time zone); calling again returns
+  the same set (`already_released_today`). With it off, a further set comes as soon as the threshold below is met.
   Reasons: `released`, `already_released_today`, `below_threshold`, `too_many_open`, `no_content`, `paused`,
   `not_a_school_day`, `no_books`, `not_system_mode`.
 - A new set is released when at least `release_threshold` (default 70 %) of the last set is done (finished or skipped), the
@@ -176,6 +208,10 @@ server is configured for; an operator switches a family with the server command 
 - `GET /children/{id}/daily/status` returns the same `progress`: `{set_released_on, done, total, ratio, threshold, more_needed,
   open_items}` for "x of y done, z more to unlock tomorrow's activities". `PUT /children/{id}/daily/pause {paused_until}` (parent)
   pauses releases until that date (null resumes); a past date is 422.
+- `POST /children/{id}/daily/release-more` (parent) releases one more set at once, on top of today's. It answers like
+  `sync`. It ignores the one-a-day, threshold and school-day rules; `paused`, `too_many_open`, `no_content`, `no_books`,
+  `not_system_mode` and `subscription_required` still apply. **Not safe to repeat**: every call releases another set, so
+  do not retry it automatically. The next day's release is judged on the newest set.
 - `GET /children/{id}/today` returns today's items plus open system or practice items from earlier days (`carry_over: true`).
   Plan items now carry `source` (`parent`, `system`, `revision`), `released_on`, `book_code`, `lesson_position`, `lesson_title`.
 - In system mode a parent can no longer plan: adding items, moving or deleting released items, enrolling or leaving
@@ -258,7 +294,8 @@ shows the stored pictures (a generated picture is an ordinary activity picture o
 - `GET /admin/me` lists `images.generate` in `capabilities` when the feature is switched on. Hide the "Generate picture"
   button otherwise (the endpoint answers 503 `ai_unavailable` when it is off).
 - `POST /admin/activities/{id}/images/generate {description, style?, size?, quality?, n?, avoid_text?}`: `description` is
-  1-4000 characters; `style` is `storybook` (default), `flat`, `diagram` or `none`; `size` is `1024x1024` (default),
+  1-4000 characters; `style` is `storybook` (default), `flat`, `diagram`, `sticker` (one cartoon thing on a transparent background, for
+  interactive scenes) or `none`; `size` is `1024x1024` (default),
   `1536x1024` or `1024x1536`; `quality` is `low`, `medium` (default) or `high`; `n` is 1 or 2 pictures; `avoid_text` asks for
   a picture without any words (the model often misspells them). Same edit rules as the activity: another educator's
   activity is 404, a submitted or published one is 409 `activity_locked`.
@@ -266,7 +303,7 @@ shows the stored pictures (a generated picture is an ordinary activity picture o
   waiting state and do not time out before about 150 seconds. `remaining_today` is `null` when there is no daily limit.
 - Nothing is stored yet. When the educator picks one, upload the picture the usual way,
   `POST /admin/assets?activity_id=...&generation_id=<generation_id>`, so it gets the same re-encoding and the per-activity
-  limits (30 pictures, 5 MB each) as any upload. The `generation_id` must belong to the same activity and the same person
+  limits (30 pictures and 5 MB stored per activity; 60 and 10 MB once the saved activity has a scene) as any upload. The `generation_id` must belong to the same activity and the same person
   (422 otherwise). The asset then has `ai_generated: true`; show a "Made with AI" mark where pictures are listed.
 - Errors: 422 `ai_image_rejected` (the model refused the description: ask the educator to reword it),
   429 `ai_limit_reached` (only when a daily limit is set), 503 `ai_unavailable` (not switched on, or the service is busy
@@ -280,7 +317,7 @@ not chosen are never kept. All staff can search the library; there is no per-per
 
 - `GET /admin/me` lists `images.library` in `capabilities` when the feature is on (together with `images.generate`).
 - `GET /admin/library/pictures?q=&style=&mode=keyword&limit=24&offset=0` answers `{mode, items, has_more}`. `q` is what the
-  picture should show; an empty `q` lists the most used and newest. `style` is `storybook`, `flat`, `diagram` or `none`.
+  picture should show; an empty `q` lists the most used and newest. `style` is `storybook`, `flat`, `diagram`, `sticker` or `none`.
   `limit` is 1-48. Each item has `id`, `description` (what its maker typed), `style`, `width`, `height`, `uses` (how often it was
   put in an activity), `created_by_name`, a short-lived preview `url`, and `score` (0-1 for a search, `null` when browsing;
   only comparable within one search). Matching is by words in the description (filler words ignored, plurals tolerated; more
