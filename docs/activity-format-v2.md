@@ -136,6 +136,7 @@ shows the ordinary step. The schema version stays 2.
 | `word_search` | short_text | finds words in a letter grid | each found step's word |
 | `put_in_order` | sequence_order | drags or taps pictures into numbered places | item ids in order |
 | `story_math` | numeric_input | acts out an add, take-away or equal-groups story | the number |
+| `tap_to_learn` | instruction | taps stickers on a picture to read what each one is | nothing (one tap enables Next) |
 
 Fields: `scene_version` (1) and `template` are required. `layout` (`scatter`, `row`, `grid`, `bins_bottom`, `two_sides`, `number_line`),
 `background: {image}` and `motions` (`enter: pop_in`, `on_tap: bounce|wiggle|pulse`) are optional. Every template but
@@ -149,6 +150,11 @@ picture cannot be, and dragging must have a tap-to-place alternative.
 actors, one per group), `take_away` (one `counted` actor and `take`, how many leave) or `equal_groups` (one `counted`
 actor, its `count` in each group, and `groups`, 2 to 6). It shows at most 24 pictures and `count` may be 1.
 
+`tap_to_learn` is the only template for an `instruction` step and is never scored. Its `actors` are 2 to 8 `sticker` actors, each with a
+`label` and `info` (1 to 400 characters, what the child reads when tapping it), optionally `x` and `y` (0 to 1, a place on the
+background; both or neither, otherwise the app spaces the stickers evenly) and an `image`. A sticker has no `ref`. The app
+asks the child to tap a picture; a client that does not know the template shows the ordinary step text.
+
 `word_search` adds `grid: {cells}` (4 to 10 rows
 and columns; a cell is one letter as a reader sees it, so a Hindi consonant keeps its vowel sign) and `words` (1 to 8
 `{step_id, word, row, col, direction}`, direction `right`, `down` or `down_right`).
@@ -156,7 +162,7 @@ and columns; a cell is one letter as a reader sees it, so a Hindi consonant keep
 The server checks on save that the scene agrees with the step: every option or pair side has exactly one actor; the
 counted picture's `count` (2 to 12) equals `key.answer` with tolerance 0; at most 8 choices and 5 pairs; the grid spells
 every word; each word is an accepted answer of an enabled `short_text` step that is in no other word search and has no
-scene of its own; at most 8 items to order; and the story's result equals `key.answer` with tolerance 0.
+scene of its own; at most 8 items to order; every sticker has a label and info; and the story's result equals `key.answer` with tolerance 0.
 
 Reading aloud is not part of the format: the app can read any step's question and choices with the device's voice.
 
